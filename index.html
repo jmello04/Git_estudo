@@ -4,115 +4,272 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Oficina do João - Nota de Serviço</title>
-  
-  <!-- CSS Externo -->
   <link rel="stylesheet" href="estilo.css">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 </head>
 <body>
   <div class="container">
-    <h1>🛠️ Oficina do João</h1>
-
-    <div class="form-group">
-      <label>Nome do cliente:</label>
-      <input type="text" id="nome" />
+    <div class="header">
+      <h1><i class="fas fa-wrench"></i> Oficina do João</h1>
+      <p class="subtitle">Seu carro em boas mãos desde 1995</p>
     </div>
 
-    <div class="form-group">
-      <label>CPF:</label>
-      <input type="text" id="cpf" placeholder="Somente números" maxlength="11"/>
+    <div class="card form-section">
+      <h2><i class="fas fa-user"></i> Dados do Cliente</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label><i class="fas fa-id-card"></i> Nome completo:</label>
+          <input type="text" id="nome" placeholder="Digite o nome completo" />
+        </div>
+        <div class="form-group">
+          <label><i class="fas fa-id-badge"></i> CPF:</label>
+          <input type="text" id="cpf" placeholder="000.000.000-00" maxlength="14"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label><i class="fas fa-car"></i> Modelo do veículo:</label>
+          <input type="text" id="modelo" placeholder="Ex: Honda Civic, Toyota Corolla" />
+        </div>
+        <div class="form-group">
+          <label><i class="fas fa-calendar"></i> Ano do veículo:</label>
+          <input type="number" id="ano" min="1960" max="2025" placeholder="2020"/>
+        </div>
+      </div>
     </div>
 
-    <div class="form-group">
-      <label>Modelo do veículo:</label>
-      <input type="text" id="modelo" />
+    <div class="card">
+      <h2><i class="fas fa-tools"></i> Serviços Disponíveis</h2>
+      <div class="servicos-grid" id="lista-servicos">
+        <!-- Serviços preenchidos via JavaScript -->
+      </div>
     </div>
 
-    <div class="form-group">
-      <label>Ano do veículo:</label>
-      <input type="number" id="ano" min="1960" max="2025"/>
+    <div class="card" id="pagamento-section" style="display: none;">
+      <h2><i class="fas fa-credit-card"></i> Forma de Pagamento</h2>
+      <div class="pagamento-grid" id="opcoes-pagamento">
+        <!-- Opções de pagamento preenchidas via JavaScript -->
+      </div>
     </div>
 
-    <h2>Serviços disponíveis</h2>
-    <div class="servicos" id="lista-servicos">
-      <!-- Serviços preenchidos via JavaScript -->
+    <div class="card">
+      <button class="btn-primary" onclick="prosseguir()">
+        <i class="fas fa-arrow-right"></i> Prosseguir
+      </button>
     </div>
 
-    <button onclick="gerarNota()">Gerar Nota de Serviço</button>
+    <div class="card nota" id="nota-final"></div>
 
-    <div class="nota" id="nota-final"></div>
+    <div class="card success-message" id="success-message">
+      <div class="icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <h3>Obrigado por confiar na Oficina do João!</h3>
+      <p>Seu veículo ficará pronto com qualidade e garantia.</p>
+      <p><strong>Até logo! 🚗✨</strong></p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <p>&copy; 2025 Oficina do João - Todos os direitos reservados | <i class="fas fa-phone"></i> (81) 99999-9999</p>
   </div>
 
   <script>
     const servicos = {
-      1: ["Troca de óleo", 120.00],
-      2: ["Alinhamento", 80.00],
-      3: ["Balanceamento", 60.00],
-      4: ["Revisão completa", 350.00],
-      5: ["Troca de pneu", 250.00],
-      6: ["Limpeza de bico", 180.00],
-      7: ["Freio novo", 300.00],
-      8: ["Bateria", 400.00]
+      1: ["Troca de óleo", 120.00, "fas fa-oil-can"],
+      2: ["Alinhamento", 80.00, "fas fa-arrows-alt-h"],
+      3: ["Balanceamento", 60.00, "fas fa-balance-scale"],
+      4: ["Revisão completa", 350.00, "fas fa-search"],
+      5: ["Troca de pneu", 250.00, "fas fa-tire"],
+      6: ["Limpeza de bico", 180.00, "fas fa-spray-can"],
+      7: ["Freio novo", 300.00, "fas fa-hand-paper"],
+      8: ["Bateria", 400.00, "fas fa-battery-full"]
     };
 
+    const formasPagamento = {
+      'dinheiro': ['Dinheiro', 'fas fa-money-bills', 'À vista'],
+      'pix': ['PIX', 'fas fa-qrcode', 'Instantâneo'],
+      'debito': ['Cartão de Débito', 'fas fa-credit-card', 'À vista'],
+      'credito': ['Cartão de Crédito', 'fas fa-credit-card', 'Parcelável']
+    };
+
+    let etapaAtual = 1; // 1: dados e serviços, 2: pagamento, 3: nota
+
+    // Preencher serviços
     const listaDiv = document.getElementById("lista-servicos");
     for (let id in servicos) {
-      const [nome, preco] = servicos[id];
+      const [nome, preco, icone] = servicos[id];
       listaDiv.innerHTML += `
-        <label><input type="checkbox" value="${id}" /> ${nome} - R$ ${preco.toFixed(2)}</label>
+        <div class="servico-item" onclick="toggleServico(${id})">
+          <label>
+            <input type="checkbox" value="${id}" onchange="updateServicoVisual(${id})" />
+            <div class="servico-info">
+              <div class="servico-nome">
+                <i class="${icone}"></i> ${nome}
+              </div>
+            </div>
+            <div class="servico-preco">R$ ${preco.toFixed(2)}</div>
+          </label>
+        </div>
       `;
+    }
+
+    // Preencher formas de pagamento
+    const pagamentoDiv = document.getElementById("opcoes-pagamento");
+    for (let key in formasPagamento) {
+      const [nome, icone, desc] = formasPagamento[key];
+      pagamentoDiv.innerHTML += `
+        <div class="pagamento-option" onclick="selecionarPagamento('${key}')">
+          <i class="${icone}"></i>
+          <div><strong>${nome}</strong></div>
+          <small>${desc}</small>
+          <input type="radio" name="pagamento" value="${key}" style="display: none;" />
+        </div>
+      `;
+    }
+
+    // Formatação automática do CPF
+    document.getElementById('cpf').addEventListener('input', function(e) {
+      let value = e.target.value.replace(/\D/g, '');
+      if (value.length <= 11) {
+        value = value.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+        e.target.value = value;
+      }
+    });
+
+    function toggleServico(id) {
+      const checkbox = document.querySelector(`input[value="${id}"]`);
+      checkbox.checked = !checkbox.checked;
+      updateServicoVisual(id);
+    }
+
+    function updateServicoVisual(id) {
+      const checkbox = document.querySelector(`input[value="${id}"]`);
+      const item = checkbox.closest('.servico-item');
+      
+      if (checkbox.checked) {
+        item.classList.add('selected');
+      } else {
+        item.classList.remove('selected');
+      }
+    }
+
+    function selecionarPagamento(tipo) {
+      document.querySelectorAll('.pagamento-option').forEach(opt => {
+        opt.classList.remove('selected');
+      });
+      
+      event.currentTarget.classList.add('selected');
+      document.querySelector(`input[value="${tipo}"]`).checked = true;
     }
 
     function formatarCPF(cpf) {
       return cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
     }
 
-    function gerarNota() {
-      const button = document.querySelector('button');
-      button.classList.add('loading');
+    function prosseguir() {
+      const button = document.querySelector('.btn-primary');
       
-      setTimeout(() => {
+      if (etapaAtual === 1) {
+        // Validar dados básicos e serviços
         const nome = document.getElementById("nome").value.trim();
-        const cpf = document.getElementById("cpf").value.trim();
+        const cpf = document.getElementById("cpf").value.replace(/\D/g, '');
         const modelo = document.getElementById("modelo").value.trim();
         const ano = document.getElementById("ano").value.trim();
+        const selecionados = [...document.querySelectorAll('.servicos-grid input:checked')];
 
         if (!nome || !cpf.match(/^\d{11}$/) || !modelo || !ano) {
           alert("Por favor, preencha todos os campos corretamente.");
-          button.classList.remove('loading');
           return;
         }
 
-        const selecionados = [...document.querySelectorAll('.servicos input:checked')];
         if (selecionados.length === 0) {
           alert("Selecione ao menos um serviço.");
-          button.classList.remove('loading');
           return;
         }
 
+        // Mostrar seção de pagamento
+        document.getElementById('pagamento-section').style.display = 'block';
+        document.getElementById('pagamento-section').scrollIntoView({ behavior: 'smooth' });
+        button.innerHTML = '<i class="fas fa-file-invoice"></i> Gerar Nota de Serviço';
+        etapaAtual = 2;
+
+      } else if (etapaAtual === 2) {
+        // Validar pagamento e gerar nota
+        const pagamentoSelecionado = document.querySelector('input[name="pagamento"]:checked');
+        
+        if (!pagamentoSelecionado) {
+          alert("Selecione uma forma de pagamento.");
+          return;
+        }
+
+        gerarNota();
+      }
+    }
+
+    function gerarNota() {
+      const button = document.querySelector('.btn-primary');
+      button.classList.add('loading');
+      button.innerHTML = 'Gerando nota...';
+      
+      setTimeout(() => {
+        const nome = document.getElementById("nome").value.trim();
+        const cpf = document.getElementById("cpf").value.replace(/\D/g, '');
+        const modelo = document.getElementById("modelo").value.trim();
+        const ano = document.getElementById("ano").value.trim();
+        const pagamento = document.querySelector('input[name="pagamento"]:checked').value;
+        const pagamentoNome = formasPagamento[pagamento][0];
+
+        const selecionados = [...document.querySelectorAll('.servicos-grid input:checked')];
+        
         let total = 0;
         let lista = "";
 
         selecionados.forEach(input => {
           const id = input.value;
-          const [nome, preco] = servicos[id];
+          const [nomeServico, preco, icone] = servicos[id];
           total += preco;
-          lista += `<li><span>${nome}</span><span>R$ ${preco.toFixed(2)}</span></li>`;
+          lista += `<li>
+            <span><i class="${icone}"></i> ${nomeServico}</span>
+            <span><strong>R$ ${preco.toFixed(2)}</strong></span>
+          </li>`;
         });
 
         const hoje = new Date();
         const data = hoje.toLocaleDateString("pt-BR");
+        const hora = hoje.toLocaleTimeString("pt-BR", { hour: '2-digit', minute: '2-digit' });
 
         const notaHTML = `
-          <h2>📄 Nota de Serviço</h2>
-          <p><strong>Cliente:</strong> ${nome}</p>
-          <p><strong>CPF:</strong> ${formatarCPF(cpf)}</p>
-          <p><strong>Veículo:</strong> ${modelo} - ${ano}</p>
-          <p><strong>Data:</strong> ${data}</p>
-          <hr/>
-          <ul>${lista}</ul>
-          <p class="total">💰 TOTAL A PAGAR: R$ ${total.toFixed(2)}</p>
-          <footer>✅ Obrigado por confiar na Oficina do João!</footer>
+          <h2><i class="fas fa-file-invoice"></i> Nota de Serviço</h2>
+          
+          <div class="nota-info">
+            <p><strong><i class="fas fa-user"></i> Cliente:</strong> ${nome}</p>
+            <p><strong><i class="fas fa-id-badge"></i> CPF:</strong> ${formatarCPF(cpf)}</p>
+            <p><strong><i class="fas fa-car"></i> Veículo:</strong> ${modelo}</p>
+            <p><strong><i class="fas fa-calendar"></i> Ano:</strong> ${ano}</p>
+            <p><strong><i class="fas fa-clock"></i> Data/Hora:</strong> ${data} às ${hora}</p>
+            <p><strong><i class="fas fa-hashtag"></i> Ordem:</strong> #${Math.floor(Math.random() * 10000)}</p>
+          </div>
+
+          <div class="servicos-lista">
+            <h3><i class="fas fa-tools"></i> Serviços Contratados:</h3>
+            <ul>${lista}</ul>
+          </div>
+
+          <div class="pagamento-info">
+            <p><strong><i class="fas fa-credit-card"></i> Forma de Pagamento:</strong> ${pagamentoNome}</p>
+          </div>
+
+          <div class="total-section">
+            <div><i class="fas fa-calculator"></i> VALOR TOTAL</div>
+            <div class="total-valor">R$ ${total.toFixed(2)}</div>
+          </div>
+
+          <div style="text-align: center; margin-top: 20px;">
+            <button class="btn-primary" onclick="finalizarAtendimento()" style="max-width: 300px;">
+              <i class="fas fa-check"></i> Confirmar Serviço
+            </button>
+          </div>
         `;
 
         const notaDiv = document.getElementById("nota-final");
@@ -120,10 +277,16 @@
         notaDiv.style.display = "block";
         
         button.classList.remove('loading');
+        etapaAtual = 3;
         
-        // Scroll suave para a nota
         notaDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 800);
+      }, 1000);
+    }
+
+    function finalizarAtendimento() {
+      document.getElementById("nota-final").style.display = "none";
+      document.getElementById("success-message").style.display = "block";
+      document.getElementById("success-message").scrollIntoView({ behavior: 'smooth' });
     }
   </script>
 </body>
